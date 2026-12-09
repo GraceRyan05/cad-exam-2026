@@ -15,11 +15,20 @@ export const handler: SNSHandler = async (event) => {
     const typeOfVenue = sns.MessageAttributes.venue_type?.Value;
     const typeOfEvent = sns.MessageAttributes.event_type?.Value;
 
+    //throw an exception for a Sport Event being held in a Theatre Venue
+    if(typeOfEvent === "Sport" && typeOfVenue === "Theatre") {
+        throw new Error('Error: A Sport Event cannot be held in a Theatre Venue (${message.id}).');
+    }
+
     const item: DBEventItem = {
       ...message,
       venueType: typeOfVenue as DBEventItem["venueType"],
       eventType: typeOfEvent as DBEventItem["eventType"],
+
+
     };
+
+    
 
     await ddbDocClient.send(
       new PutCommand({ TableName: process.env.TABLE_NAME, Item: item })

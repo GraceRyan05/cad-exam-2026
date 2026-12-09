@@ -59,6 +59,13 @@ export class TicketingStack extends cdk.Stack {
       receiveMessageWaitTime: cdk.Duration.seconds(10),
     });
 
+    //Adding the new failed events queue to handle failed events from lambdaA
+    const failedEventsQueue = new sqs.Queue(this, "FailedEventsQ", {
+      receiveMessageWaitTime: cdk.Duration.seconds(10),
+    })
+
+
+
     // Lambda functions
 
     const lambdaA = new lambdanode.NodejsFunction(this, "lambdaA", {
@@ -71,7 +78,9 @@ export class TicketingStack extends cdk.Stack {
         TABLE_NAME: eventsTable.tableName,
         REGION: "eu-west-1",
       },
+      onFailure: new destinations.SqsDestination(failedEventsQueue),
     });
+
 
     const lambdaB = new lambdanode.NodejsFunction(this, "lambdaB", {
       runtime: lambda.Runtime.NODEJS_22_X,
@@ -115,6 +124,10 @@ export class TicketingStack extends cdk.Stack {
         },
       })
     );
+
+    //event source for lambdaB to process failed events from lambdaA
+    lambdaB.addEventSource(new events.SqsEventSource(failedEventsQueue));
+    
 
     // Permissions
 
