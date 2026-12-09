@@ -99,9 +99,12 @@ export class TicketingStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(15),
       memorySize: 128,
       environment: {
+        TABLE_NAME: ordersTable.tableName,   
         REGION: "eu-west-1",
       },
     });
+
+
 
     const lambdaD = new lambdanode.NodejsFunction(this, "lambdaD", {
       runtime: lambda.Runtime.NODEJS_22_X,
@@ -125,13 +128,31 @@ export class TicketingStack extends cdk.Stack {
       })
     );
 
+    ticketingTopic.addSubscription(
+      new subs.SqsSubscription(ordersQueue, {
+        filterPolicyWithMessageBody: {
+          orderId: sns.FilterOrPolicy.filter(sns.SubscriptionFilter.existsFilter()),
+        },
+      })
+    )
+
+
     //event source for lambdaB to process failed events from lambdaA
     lambdaB.addEventSource(new events.SqsEventSource(failedEventsQueue));
+
+    //event source for lambdaC to process orders from the ordersQueue
+    lambdaC.addEventSource(new events.SqsEventSource(ordersQueue, {
+      batchSize: 10,
+      maxBatchingWindow: cdk.Duration.seconds(5),
+    }));
+  
     
 
     // Permissions
 
     eventsTable.grantReadWriteData(lambdaA);
+
+    ordersTable.grantReadWriteData(lambdaC);
 
     // Output
 
