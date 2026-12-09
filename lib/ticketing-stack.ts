@@ -54,6 +54,7 @@ export class TicketingStack extends cdk.Stack {
       displayName: "Ticketing topic",
     });
 
+
     const ordersQueue = new sqs.Queue(this, "OrdersQ", {
       receiveMessageWaitTime: cdk.Duration.seconds(10),
     });
@@ -107,6 +108,11 @@ export class TicketingStack extends cdk.Stack {
 
     ticketingTopic.addSubscription(
       new subs.LambdaSubscription(lambdaA, {
+        filterPolicy: {
+          event_type: sns.SubscriptionFilter.stringFilter({
+            allowlist: ["Theatre", "Festival"],
+          }),
+        },
       })
     );
 
